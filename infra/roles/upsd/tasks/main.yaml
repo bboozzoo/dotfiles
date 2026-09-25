@@ -18,7 +18,11 @@
     block: |
       # EATON 5E 650i
       # Bus 001 Device 003: ID 0463:ffff MGE UPS Systems UPS
-      [eaton]
+      # [UPS]
+      #   driver = usbhid-ups
+      #   port = auto
+
+      [ups0]
         driver = usbhid-ups
         port = auto
 
@@ -28,15 +32,32 @@
     block: |
       MODE=netserver
 
+- name: Configure upsd network listening
+  ansible.builtin.blockinfile:
+    path: /etc/nut/upsd.conf
+    block: |
+      LISTEN * 3493
+
 - name: upsd mode
   ansible.builtin.blockinfile:
     path: /etc/nut/upsd.users
     block: |
+      [nobody]
+          upsmon slave
+
+      [ups]
+          upsmon slave
+
       [monitor]
           password = ups
           upsmon primary
           actions = SET
           instcmds = ALL
+
+      # used by UNAS
+      [nut]
+          password = nut
+          upsmon slave
 
 - name: Enable nut-driver-enumerator.service
   ansible.builtin.systemd:
@@ -60,6 +81,9 @@
     state: restarted
 
 - name: Verify UPS is visible
-  ansible.builtin.command: upsc eaton
+  ansible.builtin.command: upsc ups0
+
+- name: Verify UPS is visible over network
+  ansible.builtin.command: upsc ups0@{{ ansible_default_ipv4.address }}
 
 # TODO setup users?
