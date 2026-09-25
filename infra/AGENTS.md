@@ -1,104 +1,101 @@
 # Project Architecture & File Layout Summary
 
-This is an **Ansible-based infrastructure automation** project for managing Raspberry Pi deployments. There are **two separate Ansible projects**: the main infra repo and `ansible-pihole/`.
+This is an **Ansible-based infrastructure automation** project for Raspberry Pi deployments. There are **two independent Ansible projects**:
 
-## Directory Structure
+1. **Main repo (`./`)** — manages the home Pis (HA controller, Pi-hole, UPS monitoring, Tailscale) via `inventory/home.yaml`. Containers are provisioned with **Terraform** (`terraform/`).
+2. **`ansible-pihole/`** — a self-contained project (own inventory `inventory.yaml`, own roles) for bootstrapping Pi(s) running Pi-hole with optional **keepalived HA** and **rsync sync**. Containers are managed directly with `community.docker.docker_container`.
+
+They share no roles or inventories — do not assume a role with the same name in both projects does the same thing (e.g. `docker`, `pihole`, `sync` behave very differently).
+
+## Common commands (see README.md)
+
+```bash
+ansible all -m ping                                            # connectivity check
+ansible-playbook --limit dca632b7b4e2.local -v playbooks/update-packages.yaml
+ansible-playbook --limit dca632b7b4e2.local -v playbooks/pi-homeassistant-update.yaml
+```
+
+In `ansible-pihole/`: `ansible-playbook -i inventory.yaml bootstrap-pihole.yaml` (first run), `update-pihole.yaml` (subsequent), `keepalived.yaml`, `sync.yaml` (see its README.md).
+
+## Main repo layout
 
 ```
-./                                          # Main infrastructure repository
-├── ansible.cfg                              # Ansible config (roles_path)
-├── apt-upgrade.yaml                         # Update DEB/RPM packages
-├── data/                                    # Data directory (empty currently)
-├── docker-host.yaml                         # Docker host setup
-├── homeassistant/                           # HomeAssistant compose.yml
-│   └── compose.yml                          # HA container config
-├── inventory                                 # Main inventory directory
-│   └── home.yaml                            # Hosts & group definitions
-├── ping.yaml                                # Connectivity check playbook
-├── requirements.yaml                        # Python collections (community.general)
-├── site.yaml                                # Inventory groups + role assignments
-├── playbooks/                               # Ansible playbooks
-│   ├── bootstrap-pi.yaml                    # First-time Pi setup
-│   ├── pi-hole.yaml                         # Run pihole + docker roles
-│   ├── pi-homeassistant.yaml                # Run HA + terraform + docker
-│   ├── pi-homeassistant-update.yaml         # Update HA container only
-│   ├── shutdown-pi.yaml                     # Shutdown all Pis
-│   ├── update-packages.yaml                 # Update system packages
-│   ├── tailscale.yaml                       # Install/configure Tailscale
-│   └── ups.yaml                             # Run UPSC/NUT monitoring role
-├── roles/                                   # Ansible role definitions
-│   ├── bootstrap/handlers/main.yaml        # Lock password, set aliases, timezone, hostname
-│   │   └── tasks/main.yaml                 # Install dhcpcd, configure DNS, reboot
-│   ├── docker/handlers/main.yaml            # Restart Docker daemon
-│   │   └── tasks/main.yaml                 # Add user to docker group, enable IPv6
-│   ├── homeassistant/tasks/main.yaml        # Create HA state dir, copy terraform, start HA container
-│   ├── pihole-ansible/tasks/main.yaml       # (in ansible-pihole/) Start/Update Pi-hole container
-│   │   └── main.yaml                        # Check container health via /admin endpoint
-│   ├── pihole/tasks/main.yaml               # (in ansible-pihole/) Create dir, start/update Pi-hole
-│   │   └── main.yaml                        # Same as above — start/Update Pi-hole container
-│   ├── sync/handlers/main.yaml              # Cron job: run rsync between Pi-hole instances twice/day
-│   │   └── tasks/main.yaml                 # Create /home/<user>/pihole dir, configure docker container
-│   │       ─── Volumes: /etc/pihole → host path; capabilities include SYS_NICE, etc.
-│   ├── sync/templates/pihole_sync.j2        # Rsync configuration template
-│   ├── systemd-resolved/handlers/main.yaml  # Restart systemd-resolved service
-│   │   └── tasks/main.yaml                 # Disable local DNS stub via /etc/systemd/resolved.conf.d/00-disable-stub.conf
-│   ├── tailscale-vpn/tasks/main.yaml         # Add Tailscale GPG key, install tailscale apt repo + package
-│   ├── terraform/handlers/main.yaml          # Run terraform init & apply
-│   │   └── tasks/main.yaml                 # Provision HA and Pi-hole Docker containers via kreuzwerker/docker provider
-│   │       ─── Variables: local_config_path, webui_password, dns listening mode
-│   ├── updates/handlers/main.yaml            # Flush apt cache, reboot if packages changed
-│   │   └── tasks/main.yaml                 # Update all packages with autoremove
-│   └── upsd/files/nut.conf                  # MODE=netserver (NUT server accepts network connections)
-│       ├── files/ups.conf                   # [eaton] driver = usbhid-ups, port = auto
-│       │   └── files/usbhid.conf             # USB HID quirks for device detection
-│       ├── handlers/main.yaml               # Verification: ensure /etc/nut/upsd.conf exists
-│       │   └── tasks/main.yaml              # Core change: LISTEN * 3493 (bind to all interfaces on port 3493)
-│           ─── User accounts defined in [monitor] section: nobody, ups, monitor, nut
-├── playbooks/                               # See above
-└── requirements.yaml                        # collections: community.general
-
-ansible-pihole/                              # Separate Ansible project for Pi-hole HA setup
-├── bootstrap-pihole.yaml                    # First-time run: bootstrap + docker + pihole roles
-│   └── update-pihole.yaml                   # Subsequent runs: updates only (faster)
-├── keepalived.yaml                          # High availability failover between Pi-hole instances
-│   └── sync.yaml                            # Rsync settings between primary/secondary
-├── README.md                                # Full documentation of the pi-hole project
-├── inventory.yaml                           # Pi-hole host groups (pi_hole, pihole_vip_ipv4, priority)
-│   ├── start_keepalived.yaml                # Stop keepalived before updates to shift VIP
-│   └── stop_keepalived.yaml                 # Reverse of above
-└── roles/                                   # Same as main repo but scoped for Pi-hole only
-    ├── bootstrap/tasks/main.yaml            # Lock password, set aliases, timezone, hostname, DHCP config
-    ├── docker/tasks/main.yaml               # Add Docker apt key/repo/package, add user to docker group
-    ├── pihole/tasks/main.yaml                # Create pihole dir, start/update container, verify /admin endpoint
-    └── sync/templates/pihole_sync.j2        # Rsync configuration template
-
-homeassistant/                               # HomeAssistant compose (not managed by Terraform in main repo)
-├── compose.yml                              # HA container: ghcr.io/home-assistant/stable
-│   ├── volumes: /PATH_TO_YOUR_CONFIG:/config
-│   ├── volumes: /etc/localtime:/etc/localtime:ro
-│   └── network_mode: host, restart: unless-stopped
-
-terraform/                                   # Terraform state + configs for Docker provisioning
-├── homeassistant/main.tf                   # ghcr.io/home-assistant/stable container via kreuzwerker/docker
-│   ├── variables.tf                         # local_config_path variable
-│   └── .terraform.lock.hcl
-└── pihole/main.tf                          # pihole/pihole:latest container with ports 80/53, env vars
-    ├── variables.tf                         # webui_password, dns_listeningmode, etc.
-    └── .terraform.lock.hcl
-
-inventory/home.yaml                           # Hosts & groups (see site.yaml for role assignments)
-├── ungroupped:                              # Raw host definitions
-│   └── pi:                                  # dca632b7b4e2.local (&pi4b8gb), b827eb5617a4.local (&pi3b1gb)
-├── pi_home_assistant_controller:             # Docker + Terraform + HomeAssistant roles
-│   └── dca632b7b4e2.local:                  # ha_project_path: "/root/homeassistant" (Docker volume mount path)
-├── pi_hole:                                 # Pi-hole specific settings
-│   └── dca632b7b4e2.local:                  # pihole_project_path, pihole_dns_listeningmode, webui_password, http_port
-├── pi_ups_monitor:                          # UPSC/NUT monitoring role (where changes live)
-│   └── dca632b7b4e2.local:
-├── tailscale_vpn_gw:                        # Tailscale VPN gateways (both Pis)
-├── laptops:                                # carrack.local
-├── apt:                                     # Both Pis (DEB packages)
-└── zypper, yum, pacman:                    # Other OS groups (unused currently)
-
-# TODO: Add pihole-ansible, sync, systemd-resolved, tailscale-vpn, terraform, updates roles to the directory structure above.
+ansible.cfg                          # roles_path=./roles, inventory=./inventory
+site.yaml                            # Playbook (not inventory): pi_home_assistant_controller → docker+terraform+homeassistant;
+                                     #   pi_ups_monitor → upsd. NOTE: first play is an empty "- hosts: all"
+requirements.yaml                    # Collections: community.general (others used but not listed: community.docker, community.crypto, ansible.posix)
+playbooks/
+  bootstrap-pi.yaml                  # Inline tasks (no role): set hostname from MAC, /etc/hosts, disable cloud-init, reboot
+  pi-hole.yaml                       # hosts pi_hole → systemd-resolved + pihole
+  pi-hole-update.yaml                # hosts pi_hole → pihole
+  pi-homeassistant.yaml              # hosts pi_home_assistant_controller → docker + terraform + homeassistant
+  pi-homeassistant-update.yaml       # hosts pi_home_assistant_controller → homeassistant
+  tailscale.yaml                     # hosts all, serial:1 → tailscale-vpn
+  update-packages.yaml               # apt + yum group plays (zypper is a TODO); reboots when needed
+  ups.yaml                           # hosts all, serial:1 → upsd
+  shutdown-pi.yaml                   # hosts all → community.general.shutdown
+docker-host.yaml                     # hosts all, serial:1 → docker (top-level playbook)
+apt-upgrade.yaml                     # TASK FRAGMENT (no hosts line), apt-only — not runnable as a playbook
+inventory/home.yaml                  # See "Inventory" below
+homeassistant/compose.yml            # Standalone HA compose (not used by the playbooks)
+terraform/
+  homeassistant/{main.tf,variables.tf}        # docker_container via kreuzwerker/docker 3.6.2, image ghcr.io/home-assistant/home-assistant:stable
+  pihole/{main.tf,variables.tf,.terraform.lock.hcl}  # pihole/pihole:latest, ports 80→webui_http_port, 53/53, env TZ/api_password/listeningMode
+roles/
+  docker/            # Installs the Docker SNAP (community.general.snap). Handler: restart snap.docker.dockerd
+  terraform/         # Installs the terraform apt package (Hashicorp repo). No handlers.
+  homeassistant/     # Creates {{ha_project_path}} + config dir, copies terraform/homeassistant/, runs terraform (local_config_path var)
+  pihole/            # Copies terraform/pihole/ and runs terraform (local_config_path, dns_listeningmode, webui_password, webui_http_port vars).
+                     #   ⚠️ Quirk: first task creates {{ ha_project_path }} dir (HA variable), second creates {{ pihole_project_path }}/config
+  systemd-resolved/  # Disables DNS stub listener (resolved.conf.d/00-disable-stub.conf), re-links /etc/resolv.conf
+  tailscale-vpn/     # Tailscale apt repo (ubuntu/noble) + install
+  upsd/              # NUT: installs nut, copies files/usbhid.conf, blockinfile for upsd.conf (LISTEN * 3493), upsd.users, MODE=netserver;
+                     #   verifies with `upsc ups0`. files/ also has nut.conf + ups.conf (not used by tasks).
+                     #   ⚠️ Handler runs `upsc eaton` but the UPS entry is named `ups0` — inconsistent
+  # --- roles NOT referenced by any playbook (dead/legacy): ---
+  bootstrap/         # Lock password, bashrc aliases, timezone, hostname, dhcpcd + static DNS (superseded by playbooks/bootstrap-pi.yaml)
+  pihole-ansible/    # Pi-hole via community.docker.docker_container (host network, /home/<user>/pihole → /etc/pihole, /admin health check)
+  sync/              # ssh keypair + pihole_sync.sh (templates/pihole_sync.j2) + cron at 02:00/14:00 (rsync pihole settings between hosts)
+  updates/           # apt dist-upgrade + reboot if /var/run/reboot-required exists (no handlers dir)
 ```
+
+### Inventory (`inventory/home.yaml`)
+
+- `pi` — dca632b7b4e2.local (Pi 4B 8GB), b827eb5617a4.local (Pi 3B 1GB), with `&pi4b8gb`/`&pi3b1gb` anchors
+- `pi_home_assistant_controller` — dca632b7b4e2.local; vars: `ha_project_path=/root/homeassistant` (docker-snap writable-path limit)
+- `pi_hole` — dca632b7b4e2.local; vars: `pihole_project_path=/root/pihole`, `pihole_dns_listeningmode=all`, `pihole_webui_password`, `pihole_webui_http_port=8880`
+- `pi_ups_monitor` — dca632b7b4e2.local
+- `tailscale_vpn_gw` — both Pis
+- `laptops` — carrack.local; `apt` — both Pis; `zypper` — carrack.local; `yum` — sloop.local; `pacman` — galeon.local
+- `ungrouped` — empty
+
+## ansible-pihole/ layout
+
+```
+README.md                              # Detailed docs of all four playbooks (read it before changing this project)
+inventory.yaml                         # pihole-1 (priority 101) @ .45, pihole-2 (priority 100) @ .46;
+                                       #   vars: pihole_image, ftlconf_*, pihole_vip_ipv4/ipv6, sync_target, static_dns, timezone
+bootstrap-pihole.yaml                  # first run, serial:1 → stop_keepalived, bootstrap, updates, docker, pihole, start_keepalived
+update-pihole.yaml                     # subsequent runs, serial:1 → stop_keepalived, updates, pihole, start_keepalived
+keepalived.yaml                        # serial:1 → stop_keepalived, keepalived, start_keepalived
+sync.yaml                              # serial:1 → sync
+roles/
+  bootstrap/        # Lock password, bashrc aliases, timezone, hostname, dhcpcd static DNS (has handlers)
+  updates/          # apt dist-upgrade + reboot-if-required (no handlers)
+  docker/           # Docker via APT repo (docker-ce:armhf) + user in docker group + IPv6 daemon.json (differs from main repo's snap-based role!)
+  pihole/           # docker_container: host network, /home/<user>/pihole → /etc/pihole, caps, /admin health check, image prune
+  keepalived/       # sysctl ip_nonlocal_bind, keepalived apt, templates/keepalived.j2 (VRRP IPv4+IPv6, track check_pihole.sh), files/check_pihole.sh
+  start_keepalived/ # Start service (tolerates "service not found" for first runs)
+  stop_keepalived/  # Stop service (tolerates "service not found") — run before updates so the VIP shifts to the other Pi
+  sync/             # ssh keypair, templates/pihole_sync.j2 (rsync gravity.db + pihole.toml from VIP/primary), cron 02:00/14:00
+```
+
+## Gotchas / known issues
+
+- `site.yaml` first play is an empty `- hosts: all` (no tasks) — it will no-op.
+- `roles/pihole` (main repo) references `ha_project_path` in its first task — copy-paste artifact.
+- `roles/upsd` handler verifies `upsc eaton` but the UPS is defined as `ups0`.
+- `apt-upgrade.yaml` is an orphaned task fragment, not a playbook.
+- `requirements.yaml` lists only `community.general`, but roles/playbooks also use `community.docker`, `community.crypto`, `ansible.posix`, `community.general.snap` — install these collections on the controller.
+- `ansible-pihole/inventory.yaml` contains a plaintext API password (comment suggests ansible-vault).
+- `homeassistant/compose.yml` and `terraform/` both define the HA container — the playbooks use the terraform one; the compose file appears to be a manual alternative.
