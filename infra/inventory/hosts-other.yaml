@@ -1,7 +1,0 @@
-yum:
-  hosts:
-    sloop.local:
-
-pacman:
-  hosts:
-    galeon.local:
