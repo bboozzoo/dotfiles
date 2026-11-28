@@ -11,3 +11,10 @@
   become: true
   roles:
     - upsd
+
+- hosts: pi_pihole
+  become: true
+  roles:
+    - docker
+    - terraform
+    - pihole
