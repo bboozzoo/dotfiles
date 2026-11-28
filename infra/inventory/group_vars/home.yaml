@@ -1,0 +1,8 @@
+# -*- mode: ansible; -*-
+
+# Pi-hole values tied to this site's LAN.
+# confirm with UCG Max fixed IP addresses
+pihole_lan_ip: "192.168.1.220"
+# reverse server pointing to UCG Max to resolve fixed records defined there
+# XXX only for *.localdomain
+pihole_dns_revservers: "true,192.168.1.0/24,192.168.1.1,localdomain"

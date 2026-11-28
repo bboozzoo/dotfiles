@@ -66,15 +66,22 @@ Ansible merges every file in the directory (`ansible.cfg`: `inventory = ./invent
 declared in exactly **one** `hosts-*.yaml` — duplicate host entries merge silently, later file wins.
 
 - `inventory/hosts-home.yaml` — site `home` (dca632b7b4e2.local, Pi 4B 8GB)
-  - `pihole` — vars: `pihole_project_path=/root/pihole`, `pihole_lan_ip=192.168.1.220`,
-    `pihole_dns_listeningmode=all`, `pihole_dns_upstreams`, `pihole_dns_revservers`, `pihole_webui_http_port=8880`,
-    `pihole_webui_password` (vaulted)
+  - `pihole` — vars live in `group_vars/`, see below
   - `ups_monitor`, `tailscale_vpn_gw`, `apt_support`, `snap_support`, `docker_snap`, `raspberrypi`
   - `home_assistant_controller` — empty (host moved out); `yum_support` — empty (sloop.local dropped)
 - `inventory/hosts-dzialka.yaml` — site `dzialka` (b827eb5617a4.local, Pi 3B 1GB):
   `tailscale_vpn_gw`, `apt_support`, `snap_support`, `raspberrypi`
 - `inventory/hosts-laptops.yaml` — `laptops` (carrack.local)
 - `inventory/doc.yaml` — group glossary, one comment per group
+
+Variables, one file per axis — a value that varies by site belongs in the site file, not on a host:
+
+- `inventory/group_vars/pihole.yaml` — capability defaults (`pihole_project_path`,
+  `pihole_dns_listeningmode`, `pihole_dns_upstreams`, `pihole_webui_http_port`) plus the vaulted
+  `pihole_webui_password`, shared by all sites
+- `inventory/group_vars/home.yaml` — site values: `pihole_lan_ip`, `pihole_dns_revservers`
+- `inventory/group_vars/dzialka.yaml` — placeholder; that Pi is not a Pi-hole host yet, so the
+  two site values are still commented out
 
 Group axes:
 

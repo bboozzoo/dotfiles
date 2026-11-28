@@ -14,23 +14,6 @@ home_assistant_controller:
 pihole:
   hosts:
     dca632b7b4e2.local:
-      # Pi-hole
-      # confirm with UCG Max fixed IP addresses
-      pihole_lan_ip: "192.168.1.220"
-      pihole_project_path: "/root/pihole"
-      pihole_dns_listeningmode: "all"
-      pihole_dns_upstreams: "8.8.8.8;8.8.4.4;1.1.1.1;1.0.0.1"
-      # reverse server pointing to UCG Max to resolve fixed records defined there
-      # XXX only for *.localdomain
-      pihole_dns_revservers: "true,192.168.1.0/24,192.168.1.1,localdomain"
-      pihole_webui_password: !vault |
-        $ANSIBLE_VAULT;1.1;AES256
-        65353535666336396230346363356431663464393330313939343636326638643935313062373564
-        3234663538623633303265636465346132333239356465650a353762303066346331626462653664
-        63336337363735376561636164353635303162656366363864623464633334323731363763633438
-        6237393637376661380a343735323333613838303031653034656637303836363131386663363530
-        6534
-      pihole_webui_http_port: 8880
 
 ups_monitor:
   hosts:

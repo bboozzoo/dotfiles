@@ -1,0 +1,7 @@
+# -*- mode: ansible; -*-
+
+# The dzialka Pi is not a Pi-hole host yet. When it becomes one, add it to the
+# `pihole` group in hosts-dzialka.yaml and fill in the values that vary by site:
+#
+# pihole_lan_ip: "<address on the UCG Express LAN>"
+# pihole_dns_revservers: "true,<cidr>,<router address>,localdomain"

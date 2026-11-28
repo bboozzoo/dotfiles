@@ -4,7 +4,7 @@ Model this repo follows: **inventory = hosts, groups, vars** (three axes: locati
 capability); **playbooks = group → roles**. Items below are the gaps found against that
 model, ordered as found. Address one at a time.
 
-Last review: **1, 3 closed; 5 partly closed; 2, 4, 6, 7, 8 open.**
+Last review: **1, 2, 3 closed; 5 partly closed; 4, 6, 7, 8 open.**
 
 Re-verify the whole list with:
 
@@ -13,16 +13,6 @@ ansible-inventory --graph
 ansible-playbook site.yaml --list-hosts
 for pb in playbooks/*.yaml docker-host.yaml; do echo "== $pb"; ansible-playbook $pb --list-hosts; done
 ```
-
-## 2. `pihole_*` vars sit on the capability group, and hold home-specific values — OPEN
-
-`inventory/hosts-home.yaml` — host entry under `pihole`: `pihole_lan_ip: 192.168.1.220`,
-`pihole_dns_revservers: true,192.168.1.0/24,192.168.1.1,localdomain`, `pihole_project_path`,
-plus the vaulted `pihole_webui_password`.
-
-These vary by site, not by capability. Fix: move to `inventory/group_vars/home.yaml`
-(host-only overrides into `host_vars/`). **Blocks** adding the dzialka Pi to `pihole` —
-right now the group-level merge would silently give one site the other's LAN IP.
 
 ## 4. `ha_project_path` is undefined — OPEN
 
@@ -60,6 +50,17 @@ instead of converging everything.
 `ups_monitor`, `docker_snap`; `bootstrap-pi.yaml` targets `raspberrypi` (2 Pis, laptop
 excluded). The shutdown playbook was removed in favour of an explicit ad-hoc target:
 `ansible <host> -b -m community.general.shutdown`.
+
+## 2. `pihole_*` values sat on the capability axis — CLOSED
+
+They were host vars on the single `pihole` host, mixing two axes: site values
+(`pihole_lan_ip`, `pihole_dns_revservers` — this LAN's subnet and router) and capability defaults
+(`pihole_project_path`, `pihole_dns_listeningmode`, `pihole_dns_upstreams`, `pihole_webui_http_port`).
+
+Now split into `group_vars/pihole.yaml` (capability defaults + the vaulted `pihole_webui_password`,
+shared across sites but scoped to pihole hosts), `group_vars/home.yaml` (site values) and a
+`group_vars/dzialka.yaml` placeholder. Adding a second Pi-hole host no longer requires copying
+seven vars, only its two site values.
 
 ## 3. Two hosts had no location group — CLOSED
 
