@@ -1,0 +1,7 @@
+laptops:
+  hosts:
+    carrack.local:
+
+zypper:
+  hosts:
+    carrack.local:

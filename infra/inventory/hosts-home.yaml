@@ -1,11 +1,6 @@
-ungrouped:
-
-pi:
+home:
   hosts:
-    # Pi 4B 8GB, MAC dc:a6:32:b7:b4:e2
-    dca632b7b4e2.local: &pi4b8gb
-    # Pi 3B 1GB, MAC b8:27:eb:56:17:a4
-    b827eb5617a4.local: &pi3b1gb
+    dca632b7b4e2.local:
 
 pi_home_assistant_controller:
   hosts:
@@ -42,25 +37,7 @@ pi_ups_monitor:
 tailscale_vpn_gw:
   hosts:
     dca632b7b4e2.local:
-    b827eb5617a4.local:
-
-laptops:
-  hosts:
-    carrack.local:
 
 apt:
   hosts:
     dca632b7b4e2.local:
-    b827eb5617a4.local:
-
-zypper:
-  hosts:
-    carrack.local:
-
-yum:
-  hosts:
-    sloop.local:
-
-pacman:
-  hosts:
-    galeon.local:

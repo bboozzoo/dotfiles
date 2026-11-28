@@ -1,0 +1,11 @@
+dzialka:
+  hosts:
+    b827eb5617a4.local:
+
+tailscale_vpn_gw:
+  hosts:
+    b827eb5617a4.local:
+
+apt:
+  hosts:
+    b827eb5617a4.local:
