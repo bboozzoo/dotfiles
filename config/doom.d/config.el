@@ -75,3 +75,6 @@
 ;;
 ;; You can also try 'gd' (or 'C-c c d') to jump to their definition and see how
 ;; they are implemented.
+
+(add-to-list '+format-on-save-disabled-modes 'sh-mode t)
+(add-to-list '+format-on-save-disabled-modes 'yaml-mode t)
