@@ -1,3 +1,8 @@
+variable "dns_revservers" {
+  type        = string
+  description = "Conditional forwarding: <enabled>,<cidr>,<server>,<domain>"
+}
+
 variable "dns_upstreams" {
   type        = string
   description = "Upstream DNS servers, semicolon separated"

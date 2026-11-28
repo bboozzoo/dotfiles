@@ -46,6 +46,7 @@ resource "docker_container" "pihole" {
     "FTLCONF_webserver_api_password=${var.webui_password}",
     "FTLCONF_dns_listeningMode=${var.dns_listeningmode}",
     "FTLCONF_dns_upstreams=${var.dns_upstreams}",
+    "FTLCONF_dns_revServers=${var.dns_revservers}",
     "TZ=${var.timezone}",
   ]
 

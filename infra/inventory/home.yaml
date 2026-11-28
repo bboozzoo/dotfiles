@@ -23,6 +23,9 @@ pi_pihole:
       pihole_project_path: "/root/pihole"
       pihole_dns_listeningmode: "all"
       pihole_dns_upstreams: "8.8.8.8;8.8.4.4;1.1.1.1;1.0.0.1"
+      # reverse server pointing to UCG Max to resolve fixed records defined there
+      # XXX only for *.localdomain
+      pihole_dns_revservers: "true,192.168.1.0/24,192.168.1.1,localdomain"
       pihole_webui_password: !vault |
         $ANSIBLE_VAULT;1.1;AES256
         65353535666336396230346363356431663464393330313939343636326638643935313062373564
