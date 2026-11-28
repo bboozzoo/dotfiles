@@ -1,20 +1,39 @@
 # -*- mode: ansible; -*-
 
-- hosts: home_assistant_controller
+# Site converge. Every play is intersected with the chosen site, so a run can never
+# touch another site's hosts: pass `-e target_site=<home|dzialka>`, or use the
+# site-<name>.yaml wrapper. Running this file without target_site fails on purpose.
+#
+# Package updates are NOT here: playbooks/update-packages.yaml and snap-update.yaml
+# upgrade (and possibly reboot) hosts, so they stay explicit one-shot runs.
+
+- hosts: "docker_snap:&{{ target_site }}"
+  become: true
+  serial: 1
+  roles:
+    - docker
+
+- hosts: "pihole:&{{ target_site }}"
+  become: true
+  roles:
+    - docker
+    - terraform
+    - pihole
+
+- hosts: "home_assistant_controller:&{{ target_site }}"
   become: true
   roles:
     - docker
     - terraform
     - homeassistant
 
-- hosts: ups_monitor
+- hosts: "ups_monitor:&{{ target_site }}"
   become: true
   roles:
     - upsd
 
-- hosts: pihole
+- hosts: "tailscale_vpn_gw:&{{ target_site }}"
   become: true
+  serial: 1
   roles:
-    - docker
-    - terraform
-    - pihole
+    - tailscale-vpn

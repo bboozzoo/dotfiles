@@ -13,16 +13,26 @@ own Pi-hole role. Do not resurrect it by copying role names from it — same nam
 
 ```bash
 ansible all -m ping                                            # connectivity check
-ansible-playbook --limit dca632b7b4e2.local -v playbooks/update-packages.yaml
-ansible-playbook --limit dca632b7b4e2.local -v playbooks/pi-homeassistant-update.yaml
+ansible-playbook site-home.yaml                                # converge the home site
+ansible-playbook site-dzialka.yaml                             # converge the dzialka site
+ansible-playbook playbooks/update-packages.yaml -e target_site=home
+ansible-playbook playbooks/pi-homeassistant-update.yaml -e target_site=home
 ```
+
+Every play is fenced to one site: `hosts: "<capability_group>:&{{ target_site }}"`. Run
+`site-<name>.yaml` (a 3-line wrapper) or pass `-e target_site=<home|dzialka>`; running any
+playbook without it fails with `'target_site' is undefined`. `--limit` can narrow such a run
+further but can never widen it to another site.
 
 ## Main repo layout
 
 ```
 ansible.cfg                          # roles_path=./roles, inventory=./inventory
-site.yaml                            # Playbook (not inventory): home_assistant_controller → docker+terraform+homeassistant;
-                                     #   ups_monitor → upsd; pihole → docker+terraform+pihole.
+site.yaml                            # Site converge, NOT runnable bare: every play is
+                                     #   "<capability>:&{{ target_site }}" → docker_snap, pihole,
+                                     #   home_assistant_controller, ups_monitor, tailscale_vpn_gw
+site-home.yaml                       # 3-line wrapper: imports site.yaml with target_site: home
+site-dzialka.yaml                    # 3-line wrapper: imports site.yaml with target_site: dzialka.
 requirements.yaml                    # Collections: community.general (others used but not listed: community.docker, community.crypto, ansible.posix)
 playbooks/
   bootstrap-pi.yaml                  # Inline tasks (no role): set hostname from MAC, /etc/hosts, disable cloud-init, reboot. hosts: all
@@ -81,10 +91,14 @@ Variables, one file per axis — a value that varies by site belongs in the site
 
 Group axes:
 
-- **location** — `home`, `dzialka`, `laptops`
+- **location** — `home`, `dzialka`
 - **what runs there** — `pihole`, `ups_monitor`, `tailscale_vpn_gw`, `home_assistant_controller`, `docker_snap`
 - **how packages are managed** — `apt_support`, `yum_support`, `snap_support`
-- **hardware** — `raspberrypi`
+- **hardware** — `raspberrypi`, `laptops`
+
+A host belongs to **at most one** location group: the `:&{{ target_site }}` intersection drops
+anything without one, and two site groups on one host would silently let one site's `group_vars` win.
+`laptops` is a hardware group, not a location — carrack.local is therefore outside every site run.
 
 **Adding, renaming or removing a group means updating `inventory/doc.yaml` in the same commit.**
 Playbooks reference groups by name; a group that no longer exists makes a play match 0 hosts with
@@ -95,6 +109,10 @@ only a warning, so a silent no-op is the default failure mode.
 - The systemd-resolved DNS stub listener is enabled **on purpose**: it holds `127.0.0.53:53`, which is why
 `terraform/pihole` binds DNS to `pihole_lan_ip` instead of `0.0.0.0`. The role that would disable it
 (`systemd-resolved`) was removed; recover it with `git show 11420aa:infra/roles/systemd-resolved/tasks/main.yaml`.
+- Every playbook needs `-e target_site=<home|dzialka>` (or a `site-*.yaml` wrapper); a `--syntax-check`
+  sweep needs the same flag, otherwise it stops on `'target_site' is undefined`.
+- Package updates are deliberately not part of the converge: `update-packages.yaml` upgrades and may
+  reboot, `snap-update.yaml` can bounce dockerd.
 - `roles/upsd` handler verifies `upsc eaton` but the UPS is defined as `ups0`.
 - `inventory/doc.yaml` is parsed as inventory (it only works because it is valid YAML inventory). A group
 glossary left behind after a rename keeps the old group defined but empty, which makes affected plays

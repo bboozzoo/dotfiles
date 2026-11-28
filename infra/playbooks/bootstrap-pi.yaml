@@ -1,7 +1,7 @@
 # -*- mode: ansible; -*-
 
 - name: Bootstrap Pi
-  hosts: raspberrypi
+  hosts: "raspberrypi:&{{ target_site }}"
   become: true
   gather_facts: true  # to get MAC address info
 

@@ -1,5 +1,5 @@
 - name: Set up docker snap on host
-  hosts: docker_snap
+  hosts: "docker_snap:&{{ target_site }}"
   become: true
   serial: 1
   roles:

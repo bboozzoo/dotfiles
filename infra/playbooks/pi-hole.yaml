@@ -1,7 +1,7 @@
 # -*- mode: ansible; -*-
 
 - name: Deploy Pihole
-  hosts: pihole
+  hosts: "pihole:&{{ target_site }}"
   become: true
   roles:
     - docker

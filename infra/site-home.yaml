@@ -1,0 +1,6 @@
+# -*- mode: ansible; -*-
+
+# Converge every service on the home site's hosts.
+- import_playbook: site.yaml
+  vars:
+    target_site: home

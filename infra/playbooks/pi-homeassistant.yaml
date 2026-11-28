@@ -1,7 +1,7 @@
 # -*- mode: ansible; -*-
 
 - name: Deploy Home Assistant
-  hosts: home_assistant_controller
+  hosts: "home_assistant_controller:&{{ target_site }}"
   become: true
   roles:
     - docker

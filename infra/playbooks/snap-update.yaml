@@ -3,7 +3,7 @@
 # Refresh snaps now instead of waiting for snapd's own timer (4x/day, see `snap refresh --time`).
 # A `docker` refresh restarts dockerd, so containers bounce briefly; serial keeps sites apart.
 - name: Refresh snaps
-  hosts: snap_support
+  hosts: "snap_support:&{{ target_site }}"
   become: true
   serial: 1
 

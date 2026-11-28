@@ -1,7 +1,7 @@
 # -*- mode: ansible; -*-
 
 - name: Bootstrap UPS monitor
-  hosts: ups_monitor
+  hosts: "ups_monitor:&{{ target_site }}"
   become: true
   serial: 1
   roles:

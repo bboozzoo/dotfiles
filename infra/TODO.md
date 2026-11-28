@@ -4,7 +4,7 @@ Model this repo follows: **inventory = hosts, groups, vars** (three axes: locati
 capability); **playbooks = group → roles**. Items below are the gaps found against that
 model, ordered as found. Address one at a time.
 
-Last review: **1–7 closed; 8, 9 open.**
+Last review: **1–8 closed; 9 open.**
 
 Re-verify the whole list with:
 
@@ -13,16 +13,6 @@ ansible-inventory --graph
 ansible-playbook site.yaml --list-hosts
 for pb in playbooks/*.yaml docker-host.yaml; do echo "== $pb"; ansible-playbook $pb --list-hosts; done
 ```
-
-## 8. Location groups are inert — OPEN
-
-`home` and `dzialka` are never targeted by a play, so location currently has no effect on
-any run and a bare `ansible-playbook site.yaml` still converges every host in every site.
-
-Fix (agreed design): every play uses `hosts: "<capability_group>:&{{ target_site }}"`,
-with root wrappers `site-home.yaml` / `site-dzialka.yaml` setting `target_site` via
-`import_playbook` vars. Running a shared playbook without `target_site` then fails hard
-instead of converging everything.
 
 ## 9. No automated check for dead groups or plays — OPEN
 
@@ -95,6 +85,19 @@ all**, and neither was `roles/pihole` — which `site.yaml` needs, so a fresh cl
   of `ansible all -m ping`) deleted.
 - `ansible-pihole/` deleted: it was a clean, unmodified clone of
   `github.com/shaderecker/ansible-pihole`, never part of this repo (its own `.git`), re-clonable.
+
+## 8. Location groups were inert — CLOSED
+
+Every play now reads `hosts: "<capability_group>:&{{ target_site }}"`. The site is supplied by
+`site-home.yaml` / `site-dzialka.yaml` (3-line wrappers importing `site.yaml`), or by
+`-e target_site=…` for the single-purpose playbooks. Running anything without it is a hard error.
+
+Verified: `site-home.yaml` → only dca632b7b4e2; `site-dzialka.yaml` → only b827eb5617a4;
+`site-dzialka.yaml --limit home` → 0 hosts everywhere; bare `site.yaml` → `'target_site' is undefined`.
+
+`laptops` is a hardware group, so carrack.local sits outside site scope by design. `site.yaml` is now
+a 5-play converge (docker_snap, pihole, home_assistant_controller, ups_monitor, tailscale_vpn_gw);
+package updates stay in their own fenced playbooks because they upgrade and may reboot.
 
 # Docs upkeep
 
