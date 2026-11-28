@@ -1,3 +1,8 @@
+variable "dns_upstreams" {
+  type        = string
+  description = "Upstream DNS servers, semicolon separated"
+}
+
 variable "lan_ip" {
   type        = string
   description = "Host LAN address to bind DNS on; systemd-resolved keeps the stub listener"

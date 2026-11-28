@@ -22,6 +22,7 @@ pi_pihole:
       pihole_lan_ip: "192.168.1.220"
       pihole_project_path: "/root/pihole"
       pihole_dns_listeningmode: "all"
+      pihole_dns_upstreams: "8.8.8.8;8.8.4.4;1.1.1.1;1.0.0.1"
       pihole_webui_password: !vault |
         $ANSIBLE_VAULT;1.1;AES256
         65353535666336396230346363356431663464393330313939343636326638643935313062373564
