@@ -50,16 +50,10 @@ roles/
   homeassistant/     # Creates {{ha_project_path}} + config dir, copies terraform/homeassistant/, runs terraform (local_config_path var).
                      #   ha_project_path comes from group_vars/home_assistant_controller.yaml
   pihole/            # Copies terraform/pihole/ and runs terraform (local_config_path, dns_listeningmode, webui_password, webui_http_port vars).
-  systemd-resolved/  # Disables DNS stub listener (resolved.conf.d/00-disable-stub.conf), re-links /etc/resolv.conf
   tailscale-vpn/     # Tailscale apt repo (ubuntu/noble) + install
   upsd/              # NUT: installs nut, copies files/usbhid.conf, blockinfile for upsd.conf (LISTEN * 3493), upsd.users, MODE=netserver;
                      #   verifies with `upsc ups0`. files/ also has nut.conf + ups.conf (not used by tasks).
                      #   ⚠️ Handler runs `upsc eaton` but the UPS entry is named `ups0` — inconsistent
-  # --- roles NOT referenced by any playbook (dead/legacy): ---
-  bootstrap/         # Lock password, bashrc aliases, timezone, hostname, dhcpcd + static DNS (superseded by playbooks/bootstrap-pi.yaml)
-  pihole-ansible/    # Pi-hole via community.docker.docker_container (host network, /home/<user>/pihole → /etc/pihole, /admin health check)
-  sync/              # ssh keypair + pihole_sync.sh (templates/pihole_sync.j2) + cron at 02:00/14:00 (rsync pihole settings between hosts)
-  updates/           # apt dist-upgrade + reboot if /var/run/reboot-required exists (no handlers dir)
 ```
 
 ### Inventory (`inventory/`)
@@ -122,6 +116,9 @@ roles/
 ## Gotchas / known issues
 
 - `site.yaml` first play is an empty `- hosts: all` (no tasks) — it will no-op.
+- The systemd-resolved DNS stub listener is enabled **on purpose**: it holds `127.0.0.53:53`, which is why
+`terraform/pihole` binds DNS to `pihole_lan_ip` instead of `0.0.0.0`. The role that would disable it
+(`systemd-resolved`) was removed; recover it with `git show 11420aa:infra/roles/systemd-resolved/tasks/main.yaml`.
 - `roles/upsd` handler verifies `upsc eaton` but the UPS is defined as `ups0`.
 - `apt-upgrade.yaml` is an orphaned task fragment, not a playbook.
 - `inventory/doc.yaml` is parsed as inventory (it only works because it is valid YAML inventory). A group

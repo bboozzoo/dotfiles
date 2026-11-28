@@ -4,7 +4,7 @@ Model this repo follows: **inventory = hosts, groups, vars** (three axes: locati
 capability); **playbooks = group → roles**. Items below are the gaps found against that
 model, ordered as found. Address one at a time.
 
-Last review: **1–5 closed; 6, 7, 8, 9 open.**
+Last review: **1–6 closed; 7, 8, 9 open.**
 
 Re-verify the whole list with:
 
@@ -13,12 +13,6 @@ ansible-inventory --graph
 ansible-playbook site.yaml --list-hosts
 for pb in playbooks/*.yaml docker-host.yaml; do echo "== $pb"; ansible-playbook $pb --list-hosts; done
 ```
-
-## 6. Roles with no play — OPEN
-
-`bootstrap`, `sync`, `systemd-resolved`, `updates` are never referenced by a playbook, so
-their capability is not represented in inventory. `systemd-resolved` is deliberately off for
-now: pihole binds 53 on a single LAN address because the stub listener stays enabled.
 
 ## 7. Dead artifacts — OPEN
 
@@ -83,6 +77,18 @@ Inert while the group has no hosts; verified that re-adding one resolves the val
 `apt_support` was already covered by `update-packages.yaml`. The `yum_support` play is kept
 deliberately: no RPM host exists, and the group is declared empty so the pattern resolves
 instead of warning.
+
+## 6. Roles with no play — CLOSED
+
+It was worse than "unused": `roles/{bootstrap,sync,updates,systemd-resolved}` were **not in git at
+all**, and neither was `roles/pihole` — which `site.yaml` needs, so a fresh clone could not deploy.
+
+- `roles/pihole` tracked.
+- `roles/systemd-resolved` committed first (`11420aa`), then removed, so it stays
+  recoverable. Its absence is deliberate: the stub listener owns `127.0.0.53:53`, which is why
+  pihole binds DNS on `pihole_lan_ip` rather than `0.0.0.0`.
+- `roles/{bootstrap,sync,updates}` deleted — superseded by `playbooks/bootstrap-pi.yaml` and
+  `playbooks/update-packages.yaml`; they were untracked, so no history entry was lost.
 
 # Docs upkeep
 

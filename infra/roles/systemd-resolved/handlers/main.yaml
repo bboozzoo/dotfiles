@@ -1,7 +1,0 @@
-- name: Restart systemd-resolved
-  ansible.builtin.service:
-    name: systemd-resolved
-    state: restarted
-
-- name: Verify resolved
-  ansible.builtin.command: resolvectl status
