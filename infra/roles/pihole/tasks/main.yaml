@@ -1,0 +1,36 @@
+- name: Create directory for Pi-hole state
+  ansible.builtin.file:
+    path: "{{ pihole_project_path }}"
+    state: directory
+    mode: '0755'
+
+- name: Create directory for Pi-hole config
+  ansible.builtin.file:
+    path: "{{ pihole_project_path }}/config"
+    state: directory
+    mode: '0755'
+
+- name: Copy terraform project
+  ansible.builtin.copy:
+    src: ../../terraform/pihole/
+    dest: "{{ pihole_project_path }}/terraform"
+
+- name: Start Pi-hole container
+  community.general.terraform:
+    project_path: "{{ pihole_project_path }}/terraform"
+    force_init: true
+    state: "present"
+    variables:
+      lan_ip: "{{ pihole_lan_ip }}"
+      local_config_path: "{{ pihole_project_path }}/config"
+      timezone: "{{ ansible_facts['date_time']['tz'] }}"
+      dns_listeningmode: "{{ pihole_dns_listeningmode }}"
+      dns_upstreams: "{{ pihole_dns_upstreams }}"
+      dns_revservers: "{{ pihole_dns_revservers }}"
+      webui_password: "{{ pihole_webui_password }}"
+      webui_http_port: "{{ pihole_webui_http_port }}"
+  register: terraform_output
+
+- name: Show terraform output
+  ansible.builtin.debug:
+    msg: "Terraform output: {{ terraform_output }}"
