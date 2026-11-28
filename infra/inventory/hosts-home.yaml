@@ -1,15 +1,17 @@
+# -*- mode: ansible; -*-
+
 home:
   hosts:
     dca632b7b4e2.local:
 
-pi_home_assistant_controller:
+home_assistant_controller:
   hosts:
     # XXX MOVED
     # dca632b7b4e2.local:
     #   # docker from a snap limits where the writable locations are
     #   ha_project_path: "/root/homeassistant"
 
-pi_pihole:
+pihole:
   hosts:
     dca632b7b4e2.local:
       # Pi-hole
@@ -30,7 +32,7 @@ pi_pihole:
         6534
       pihole_webui_http_port: 8880
 
-pi_ups_monitor:
+ups_monitor:
   hosts:
     dca632b7b4e2.local:
 
@@ -38,6 +40,21 @@ tailscale_vpn_gw:
   hosts:
     dca632b7b4e2.local:
 
-apt:
+yum_support:
+  hosts:
+
+apt_support:
+  hosts:
+    dca632b7b4e2.local:
+
+snap_support:
+  hosts:
+    dca632b7b4e2.local:
+
+docker_snap:
+  hosts:
+    dca632b7b4e2.local:
+
+raspberrypi:
   hosts:
     dca632b7b4e2.local:

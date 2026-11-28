@@ -1,5 +1,7 @@
-- name: Bootstrap tailscale
-  hosts: all
+# -*- mode: ansible; -*-
+
+- name: Bootstrap Tailscale Gateway
+  hosts: tailscale_vpn_gw
   become: true
   serial: 1
   roles:

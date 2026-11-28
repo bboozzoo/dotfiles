@@ -1,0 +1,9 @@
+# -*- mode: ansible; -*-
+
+- name: Deploy Pihole
+  hosts: pihole
+  become: true
+  roles:
+    - docker
+    - terraform
+    - pihole

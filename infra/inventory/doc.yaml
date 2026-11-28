@@ -1,0 +1,37 @@
+# Groups documentation
+
+# hosts at home
+home:
+
+# hosts on dzialka site
+dzialka:
+
+# tailscale runners
+tailscale_vpn_gw:
+
+# Hosts supporting apt
+apt_support:
+
+# Hosts supporting snaps
+snap_support:
+
+# Hosts supporting YAM
+yum_support:
+  
+# All Raspberry Pis
+raspberrypi:
+
+# Hosts with docker snap
+docker_snap:
+
+# Hosts which run UPS monitors
+ups_monitor:
+
+# Hosts which run pi-hole
+pihole:
+
+# Home Assistant controller (currently no host)
+home_assistant_controller:
+
+# Laptops
+laptops:

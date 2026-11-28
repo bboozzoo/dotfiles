@@ -1,0 +1,9 @@
+# -*- mode: ansible; -*-
+
+# Update flow: bump the image tag in terraform/pihole/main.tf,
+# then run this playbook (terraform re-creates the container on image change).
+- name: Update Pihole
+  hosts: pihole
+  become: true
+  roles:
+    - pihole

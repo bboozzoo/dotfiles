@@ -1,0 +1,6 @@
+- name: Set up docker snap on host
+  hosts: docker_snap
+  become: true
+  serial: 1
+  roles:
+    - docker

@@ -1,3 +1,5 @@
+# -*- mode: ansible; -*-
+
 laptops:
   hosts:
     carrack.local:

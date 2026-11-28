@@ -1,4 +1,7 @@
-- hosts: pi_home_assistant_controller
+# -*- mode: ansible; -*-
+
+- name: Deploy Home Assistant
+  hosts: home_assistant_controller
   become: true
   roles:
     - docker

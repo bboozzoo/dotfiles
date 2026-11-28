@@ -1,18 +1,20 @@
+# -*- mode: ansible; -*-
+
 - hosts: all
 
-- hosts: pi_home_assistant_controller
+- hosts: home_assistant_controller
   become: true
   roles:
     - docker
     - terraform
     - homeassistant
 
-- hosts: pi_ups_monitor
+- hosts: ups_monitor
   become: true
   roles:
     - upsd
 
-- hosts: pi_pihole
+- hosts: pihole
   become: true
   roles:
     - docker

@@ -2,7 +2,7 @@
 
 This is an **Ansible-based infrastructure automation** project for Raspberry Pi deployments. There are **two independent Ansible projects**:
 
-1. **Main repo (`./`)** — manages the home Pis (HA controller, Pi-hole, UPS monitoring, Tailscale) via `inventory/home.yaml`. Containers are provisioned with **Terraform** (`terraform/`).
+1. **Main repo (`./`)** — manages the home Pis (HA controller, Pi-hole, UPS monitoring, Tailscale) via `inventory/hosts-*.yaml` (see "Inventory" below). Containers are provisioned with **Terraform** (`terraform/`).
 2. **`ansible-pihole/`** — a self-contained project (own inventory `inventory.yaml`, own roles) for bootstrapping Pi(s) running Pi-hole with optional **keepalived HA** and **rsync sync**. Containers are managed directly with `community.docker.docker_container`.
 
 They share no roles or inventories — do not assume a role with the same name in both projects does the same thing (e.g. `docker`, `pihole`, `sync` behave very differently).
@@ -21,22 +21,23 @@ In `ansible-pihole/`: `ansible-playbook -i inventory.yaml bootstrap-pihole.yaml`
 
 ```
 ansible.cfg                          # roles_path=./roles, inventory=./inventory
-site.yaml                            # Playbook (not inventory): pi_home_assistant_controller → docker+terraform+homeassistant;
-                                     #   pi_ups_monitor → upsd. NOTE: first play is an empty "- hosts: all"
+site.yaml                            # Playbook (not inventory): home_assistant_controller → docker+terraform+homeassistant;
+                                     #   ups_monitor → upsd; pihole → docker+terraform+pihole.
+                                     #   NOTE: first play is an empty "- hosts: all" (no-op)
 requirements.yaml                    # Collections: community.general (others used but not listed: community.docker, community.crypto, ansible.posix)
 playbooks/
-  bootstrap-pi.yaml                  # Inline tasks (no role): set hostname from MAC, /etc/hosts, disable cloud-init, reboot
-  pi-hole.yaml                       # hosts pi_hole → systemd-resolved + pihole
-  pi-hole-update.yaml                # hosts pi_hole → pihole
-  pi-homeassistant.yaml              # hosts pi_home_assistant_controller → docker + terraform + homeassistant
-  pi-homeassistant-update.yaml       # hosts pi_home_assistant_controller → homeassistant
-  tailscale.yaml                     # hosts all, serial:1 → tailscale-vpn
-  update-packages.yaml               # apt + yum group plays (zypper is a TODO); reboots when needed
-  ups.yaml                           # hosts all, serial:1 → upsd
-  shutdown-pi.yaml                   # hosts all → community.general.shutdown
-docker-host.yaml                     # hosts all, serial:1 → docker (top-level playbook)
+  bootstrap-pi.yaml                  # Inline tasks (no role): set hostname from MAC, /etc/hosts, disable cloud-init, reboot. hosts: all
+  pi-hole.yaml                       # hosts pihole → docker + terraform + pihole
+  pi-hole-update.yaml                # hosts pihole → pihole
+  pi-homeassistant.yaml              # hosts home_assistant_controller → docker + terraform + homeassistant
+  pi-homeassistant-update.yaml       # hosts home_assistant_controller → homeassistant
+  tailscale.yaml                     # hosts tailscale_vpn_gw, serial:1 → tailscale-vpn
+  update-packages.yaml               # apt_support (apt) + yum_support (yum) plays; reboots when needed. No zypper play yet
+  ups.yaml                           # hosts ups_monitor, serial:1 → upsd
+docker-host.yaml                     # hosts docker_snap, serial:1 → docker (top-level playbook)
 apt-upgrade.yaml                     # TASK FRAGMENT (no hosts line), apt-only — not runnable as a playbook
-inventory/home.yaml                  # See "Inventory" below
+inventory/hosts-*.yaml               # One file per site/location — see "Inventory" below
+inventory/doc.yaml                   # Group glossary. MUST be updated in the same commit as any group change
 homeassistant/compose.yml            # Standalone HA compose (not used by the playbooks)
 terraform/
   homeassistant/{main.tf,variables.tf}        # docker_container via kreuzwerker/docker 3.6.2, image ghcr.io/home-assistant/home-assistant:stable
@@ -59,15 +60,32 @@ roles/
   updates/           # apt dist-upgrade + reboot if /var/run/reboot-required exists (no handlers dir)
 ```
 
-### Inventory (`inventory/home.yaml`)
+### Inventory (`inventory/`)
 
-- `pi` — dca632b7b4e2.local (Pi 4B 8GB), b827eb5617a4.local (Pi 3B 1GB), with `&pi4b8gb`/`&pi3b1gb` anchors
-- `pi_home_assistant_controller` — dca632b7b4e2.local; vars: `ha_project_path=/root/homeassistant` (docker-snap writable-path limit)
-- `pi_hole` — dca632b7b4e2.local; vars: `pihole_project_path=/root/pihole`, `pihole_dns_listeningmode=all`, `pihole_webui_password`, `pihole_webui_http_port=8880`
-- `pi_ups_monitor` — dca632b7b4e2.local
-- `tailscale_vpn_gw` — both Pis
-- `laptops` — carrack.local; `apt` — both Pis; `zypper` — carrack.local; `yum` — sloop.local; `pacman` — galeon.local
-- `ungrouped` — empty
+Ansible merges every file in the directory (`ansible.cfg`: `inventory = ./inventory`). Each host is
+declared in exactly **one** `hosts-*.yaml` — duplicate host entries merge silently, later file wins.
+
+- `inventory/hosts-home.yaml` — site `home` (dca632b7b4e2.local, Pi 4B 8GB)
+  - `pihole` — vars: `pihole_project_path=/root/pihole`, `pihole_lan_ip=192.168.1.220`,
+    `pihole_dns_listeningmode=all`, `pihole_dns_upstreams`, `pihole_dns_revservers`, `pihole_webui_http_port=8880`,
+    `pihole_webui_password` (vaulted)
+  - `ups_monitor`, `tailscale_vpn_gw`, `apt_support`, `snap_support`, `docker_snap`, `raspberrypi`
+  - `home_assistant_controller` — empty (host moved out); `yum_support` — empty (sloop.local dropped)
+- `inventory/hosts-dzialka.yaml` — site `dzialka` (b827eb5617a4.local, Pi 3B 1GB):
+  `tailscale_vpn_gw`, `apt_support`, `snap_support`, `raspberrypi`
+- `inventory/hosts-laptops.yaml` — `laptops` (carrack.local)
+- `inventory/doc.yaml` — group glossary, one comment per group
+
+Group axes:
+
+- **location** — `home`, `dzialka`, `laptops`
+- **what runs there** — `pihole`, `ups_monitor`, `tailscale_vpn_gw`, `home_assistant_controller`, `docker_snap`
+- **how packages are managed** — `apt_support`, `yum_support`, `snap_support`
+- **hardware** — `raspberrypi`
+
+**Adding, renaming or removing a group means updating `inventory/doc.yaml` in the same commit.**
+Playbooks reference groups by name; a group that no longer exists makes a play match 0 hosts with
+only a warning, so a silent no-op is the default failure mode.
 
 ## ansible-pihole/ layout
 
@@ -96,6 +114,9 @@ roles/
 - `roles/pihole` (main repo) references `ha_project_path` in its first task — copy-paste artifact.
 - `roles/upsd` handler verifies `upsc eaton` but the UPS is defined as `ups0`.
 - `apt-upgrade.yaml` is an orphaned task fragment, not a playbook.
+- `inventory/doc.yaml` is parsed as inventory (it only works because it is valid YAML inventory). A group
+glossary left behind after a rename keeps the old group defined but empty, which makes affected plays
+match 0 hosts *without* a warning.
 - `requirements.yaml` lists only `community.general`, but roles/playbooks also use `community.docker`, `community.crypto`, `ansible.posix`, `community.general.snap` — install these collections on the controller.
 - `ansible-pihole/inventory.yaml` contains a plaintext API password (comment suggests ansible-vault).
 - `homeassistant/compose.yml` and `terraform/` both define the HA container — the playbooks use the terraform one; the compose file appears to be a manual alternative.

@@ -1,7 +1,7 @@
 # -*- mode: ansible; -*-
 
 - name: Update DEB host packages
-  hosts: apt
+  hosts: apt_support
   become: true
 
   tasks:
@@ -22,7 +22,7 @@
       when: apt_update_status.changed
       
 - name: Update RPM host packages
-  hosts: yum
+  hosts: yum_support
   tasks:
   - name: Update all installed packages
     yum:

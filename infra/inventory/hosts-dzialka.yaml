@@ -1,3 +1,5 @@
+# -*- mode: ansible; -*-
+
 dzialka:
   hosts:
     b827eb5617a4.local:
@@ -6,6 +8,14 @@ tailscale_vpn_gw:
   hosts:
     b827eb5617a4.local:
 
-apt:
+apt_support:
   hosts:
     b827eb5617a4.local:
+
+snap_support:
+  hosts:
+    b827eb5617a4.local:    
+
+raspberrypi:
+  hosts:
+    b827eb5617a4.local:    
