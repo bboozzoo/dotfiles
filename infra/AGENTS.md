@@ -33,6 +33,8 @@ playbooks/
   pi-homeassistant-update.yaml       # hosts home_assistant_controller → homeassistant
   tailscale.yaml                     # hosts tailscale_vpn_gw, serial:1 → tailscale-vpn
   update-packages.yaml               # apt_support (apt) + yum_support (yum) plays; reboots when needed. No zypper play yet
+  snap-update.yaml                   # hosts snap_support, serial:1: `snap refresh --list` gate, then `snap refresh`.
+                                     #   Can bounce dockerd (docker snap) — not wired into site.yaml
   ups.yaml                           # hosts ups_monitor, serial:1 → upsd
 docker-host.yaml                     # hosts docker_snap, serial:1 → docker (top-level playbook)
 apt-upgrade.yaml                     # TASK FRAGMENT (no hosts line), apt-only — not runnable as a playbook

@@ -4,7 +4,7 @@ Model this repo follows: **inventory = hosts, groups, vars** (three axes: locati
 capability); **playbooks = group → roles**. Items below are the gaps found against that
 model, ordered as found. Address one at a time.
 
-Last review: **1, 2, 3, 4 closed; 5 partly closed; 6, 7, 8 open.**
+Last review: **1–5 closed; 6, 7, 8, 9 open.**
 
 Re-verify the whole list with:
 
@@ -34,6 +34,13 @@ Fix (agreed design): every play uses `hosts: "<capability_group>:&{{ target_site
 with root wrappers `site-home.yaml` / `site-dzialka.yaml` setting `target_site` via
 `import_playbook` vars. Running a shared playbook without `target_site` then fails hard
 instead of converging everything.
+
+## 9. No automated check for dead groups or plays — OPEN
+
+Issues 1 and 5 were only caught by hand, and the group renames were caught only because a
+`--list-hosts` sweep was run manually. A ~15-line check would fail when a group that has hosts is
+not targeted by any play, or when a play's pattern resolves to 0 hosts — with an allowlist for the
+deliberate cases (`home`, `dzialka`, `laptops`, `yum_support`, `home_assistant_controller`).
 
 # Closed
 
@@ -69,10 +76,13 @@ Now `inventory/group_vars/home_assistant_controller.yaml` defines it
 (`/root/homeassistant`, forced by the docker snap's writable-path rules), with a comment on why.
 Inert while the group has no hosts; verified that re-adding one resolves the value.
 
-## 5. Capability groups with no play — PARTLY CLOSED
+## 5. Capability groups with no play — CLOSED
 
-`apt_support` and `yum_support` are used by `update-packages.yaml`. `snap_support` is
-intentional: it gathers hosts with snaps so a future snap-update playbook has a target.
+`snap_support` now has `playbooks/snap-update.yaml` (gate on `snap refresh --list`, then
+`snap refresh`, `serial: 1`, opt-in — snaps already auto-refresh 4x/day, this forces it now).
+`apt_support` was already covered by `update-packages.yaml`. The `yum_support` play is kept
+deliberately: no RPM host exists, and the group is declared empty so the pattern resolves
+instead of warning.
 
 # Docs upkeep
 

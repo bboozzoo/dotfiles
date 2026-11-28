@@ -1,0 +1,25 @@
+# -*- mode: ansible; -*-
+
+# Refresh snaps now instead of waiting for snapd's own timer (4x/day, see `snap refresh --time`).
+# A `docker` refresh restarts dockerd, so containers bounce briefly; serial keeps sites apart.
+- name: Refresh snaps
+  hosts: snap_support
+  become: true
+  serial: 1
+
+  tasks:
+    - name: List pending refreshes
+      ansible.builtin.command: snap refresh --list
+      register: pending
+      changed_when: false
+
+    - name: Refresh snaps
+      ansible.builtin.command: snap refresh
+      register: refreshed
+      changed_when: "'up to date' not in refreshed.stdout"
+      when: pending.stdout | default('') != ''
+
+    - name: Show what was refreshed
+      ansible.builtin.debug:
+        var: refreshed.stdout_lines
+      when: pending.stdout | default('') != ''
