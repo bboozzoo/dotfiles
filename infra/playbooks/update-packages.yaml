@@ -20,24 +20,24 @@
     - name: Check if reboot is needed
       reboot:
       when: apt_update_status.changed
-      
+
 - name: Update RPM host packages
   hosts: "yum_support:&{{ target_site }}"
   tasks:
-  - name: Update all installed packages
-    yum:
-      name: '*'
-      state: latest
-      update_cache: yes
-      update_only: yes
-    register: yum_update_status
+    - name: Update all installed packages
+      yum:
+        name: '*'
+        state: latest
+        update_cache: true
+        update_only: true
+      register: yum_update_status
 
-  - name: Remove packates not needed anymore
-    yum:
-      autoremove: yes
+    - name: Remove packages not needed anymore
+      yum:
+        autoremove: true
 
-  - name: Reboot when packages were updated
-    reboot:
-    when: yum_update_status.changed
+    - name: Reboot when packages were updated
+      reboot:
+      when: yum_update_status.changed
 
 # TODO zypper?

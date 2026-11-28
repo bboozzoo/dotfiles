@@ -17,7 +17,7 @@ snap_support:
 
 # Hosts supporting YAM
 yum_support:
-  
+
 # All Raspberry Pis
 raspberrypi:
 

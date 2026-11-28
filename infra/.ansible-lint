@@ -1,0 +1,7 @@
+---
+# ansible-lint config. `make check` runs this.
+profile: moderate
+# Every play is fenced with hosts: "...:&{{ target_site }}"; the lint's internal
+# syntax check needs a value or it fails on the undefined variable.
+extra_vars:
+  target_site: home

@@ -7,33 +7,38 @@
 # Package updates are NOT here: playbooks/update-packages.yaml and snap-update.yaml
 # upgrade (and possibly reboot) hosts, so they stay explicit one-shot runs.
 
-- hosts: "docker_snap:&{{ target_site }}"
+- name: Docker snap
+  hosts: "docker_snap:&{{ target_site }}"
   become: true
   serial: 1
   roles:
     - docker
 
-- hosts: "pihole:&{{ target_site }}"
+- name: Pi-hole
+  hosts: "pihole:&{{ target_site }}"
   become: true
   roles:
     - docker
     - terraform
     - pihole
 
-- hosts: "home_assistant_controller:&{{ target_site }}"
+- name: Home Assistant
+  hosts: "home_assistant_controller:&{{ target_site }}"
   become: true
   roles:
     - docker
     - terraform
     - homeassistant
 
-- hosts: "ups_monitor:&{{ target_site }}"
+- name: UPS monitoring
+  hosts: "ups_monitor:&{{ target_site }}"
   become: true
   roles:
     - upsd
 
-- hosts: "tailscale_vpn_gw:&{{ target_site }}"
+- name: Tailscale
+  hosts: "tailscale_vpn_gw:&{{ target_site }}"
   become: true
   serial: 1
   roles:
-    - tailscale-vpn
+    - tailscale_vpn

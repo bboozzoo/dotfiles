@@ -14,8 +14,8 @@ apt_support:
 
 snap_support:
   hosts:
-    b827eb5617a4.local:    
+    b827eb5617a4.local:
 
 raspberrypi:
   hosts:
-    b827eb5617a4.local:    
+    b827eb5617a4.local:

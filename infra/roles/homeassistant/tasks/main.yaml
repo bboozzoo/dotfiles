@@ -22,8 +22,8 @@
     state: "present"
     variables:
       local_config_path: "{{ ha_project_path }}/config"
-  register: terraform_output
+  register: homeassistant_terraform_output
 
 - name: Show terraform output
   ansible.builtin.debug:
-    msg: "Terraform output: {{ terraform_output }}"
+    msg: "Terraform output: {{ homeassistant_terraform_output }}"

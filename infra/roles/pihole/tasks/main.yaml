@@ -29,8 +29,8 @@
       dns_revservers: "{{ pihole_dns_revservers }}"
       webui_password: "{{ pihole_webui_password }}"
       webui_http_port: "{{ pihole_webui_http_port }}"
-  register: terraform_output
+  register: pihole_terraform_output
 
 - name: Show terraform output
   ansible.builtin.debug:
-    msg: "Terraform output: {{ terraform_output }}"
+    msg: "Terraform output: {{ pihole_terraform_output }}"

@@ -1,6 +1,6 @@
 # -*- mode: ansible; -*-
 
 # Converge every service on the dzialka site's hosts.
-- import_playbook: site.yaml
+- import_playbook: site.yaml  # noqa: name[play]
   vars:
     target_site: dzialka

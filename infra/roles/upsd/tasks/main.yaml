@@ -26,7 +26,7 @@
         driver = usbhid-ups
         port = auto
 
-- name: upsd mode
+- name: Set upsd mode
   ansible.builtin.blockinfile:
     path: /etc/nut/nut.conf
     block: |
@@ -38,7 +38,7 @@
     block: |
       LISTEN * 3493
 
-- name: upsd mode
+- name: Configure upsd users
   ansible.builtin.blockinfile:
     path: /etc/nut/upsd.users
     block: |
