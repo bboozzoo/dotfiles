@@ -1,7 +1,5 @@
 # -*- mode: ansible; -*-
 
-- hosts: all
-
 - hosts: home_assistant_controller
   become: true
   roles:

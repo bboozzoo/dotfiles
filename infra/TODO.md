@@ -4,7 +4,7 @@ Model this repo follows: **inventory = hosts, groups, vars** (three axes: locati
 capability); **playbooks = group → roles**. Items below are the gaps found against that
 model, ordered as found. Address one at a time.
 
-Last review: **1–6 closed; 7, 8, 9 open.**
+Last review: **1–7 closed; 8, 9 open.**
 
 Re-verify the whole list with:
 
@@ -13,11 +13,6 @@ ansible-inventory --graph
 ansible-playbook site.yaml --list-hosts
 for pb in playbooks/*.yaml docker-host.yaml; do echo "== $pb"; ansible-playbook $pb --list-hosts; done
 ```
-
-## 7. Dead artifacts — OPEN
-
-`apt-upgrade.yaml` (task fragment, no `hosts:` — not runnable as a playbook) and the empty
-`- hosts: all` play at `site.yaml:3` (matches 3 hosts, does nothing).
 
 ## 8. Location groups are inert — OPEN
 
@@ -89,6 +84,17 @@ all**, and neither was `roles/pihole` — which `site.yaml` needs, so a fresh cl
   pihole binds DNS on `pihole_lan_ip` rather than `0.0.0.0`.
 - `roles/{bootstrap,sync,updates}` deleted — superseded by `playbooks/bootstrap-pi.yaml` and
   `playbooks/update-packages.yaml`; they were untracked, so no history entry was lost.
+
+## 7. Dead artifacts — CLOSED
+
+- `apt-upgrade.yaml` deleted: a bare task list (no `hosts:`), so `ansible-playbook` rejected it with
+  `'apt' is not a valid attribute for a Play`; its content duplicated `update-packages.yaml`.
+- `site.yaml`'s empty `- hosts: all` play removed. It was not a no-op: a play without tasks still runs
+  the implicit `Gathering Facts`, so every run SSHed into all inventory hosts, laptop included.
+- `homeassistant-controller.yaml` (dangling symlink to a deleted playbook) and `ping.yaml` (duplicate
+  of `ansible all -m ping`) deleted.
+- `ansible-pihole/` deleted: it was a clean, unmodified clone of
+  `github.com/shaderecker/ansible-pihole`, never part of this repo (its own `.git`), re-clonable.
 
 # Docs upkeep
 
