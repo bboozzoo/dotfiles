@@ -4,7 +4,7 @@ Model this repo follows: **inventory = hosts, groups, vars** (three axes: locati
 capability); **playbooks = group → roles**. Items below are the gaps found against that
 model, ordered as found. Address one at a time.
 
-Last review: **1, 2, 3 closed; 5 partly closed; 4, 6, 7, 8 open.**
+Last review: **1, 2, 3, 4 closed; 5 partly closed; 6, 7, 8 open.**
 
 Re-verify the whole list with:
 
@@ -13,13 +13,6 @@ ansible-inventory --graph
 ansible-playbook site.yaml --list-hosts
 for pb in playbooks/*.yaml docker-host.yaml; do echo "== $pb"; ansible-playbook $pb --list-hosts; done
 ```
-
-## 4. `ha_project_path` is undefined — OPEN
-
-Consumed by `roles/homeassistant/tasks/main.yaml`, defined nowhere (only a commented-out
-line). Latent while `home_assistant_controller` has 0 hosts; the first run after re-adding a
-host fails on an undefined var. Fix: define in inventory (site/host vars) or drop the HA
-plays until the host returns.
 
 ## 6. Roles with no play — OPEN
 
@@ -66,6 +59,15 @@ seven vars, only its two site values.
 
 Resolved by dropping the hosts: `sloop.local`, `galeon.local` and the `zypper` group were
 removed in `infra: drop some hosts`; `yum_support` remains declared but empty.
+
+## 4. `ha_project_path` was undefined — CLOSED
+
+Consumed by all four tasks of `roles/homeassistant`, defined only as a commented-out host var, so
+the first deploy after re-adding a host would have died on `'ha_project_path' is undefined`.
+
+Now `inventory/group_vars/home_assistant_controller.yaml` defines it
+(`/root/homeassistant`, forced by the docker snap's writable-path rules), with a comment on why.
+Inert while the group has no hosts; verified that re-adding one resolves the value.
 
 ## 5. Capability groups with no play — PARTLY CLOSED
 

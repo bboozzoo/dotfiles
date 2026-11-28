@@ -45,9 +45,9 @@ terraform/
 roles/
   docker/            # Installs the Docker SNAP (community.general.snap). Handler: restart snap.docker.dockerd
   terraform/         # Installs the terraform apt package (Hashicorp repo). No handlers.
-  homeassistant/     # Creates {{ha_project_path}} + config dir, copies terraform/homeassistant/, runs terraform (local_config_path var)
+  homeassistant/     # Creates {{ha_project_path}} + config dir, copies terraform/homeassistant/, runs terraform (local_config_path var).
+                     #   ha_project_path comes from group_vars/home_assistant_controller.yaml
   pihole/            # Copies terraform/pihole/ and runs terraform (local_config_path, dns_listeningmode, webui_password, webui_http_port vars).
-                     #   ⚠️ Quirk: first task creates {{ ha_project_path }} dir (HA variable), second creates {{ pihole_project_path }}/config
   systemd-resolved/  # Disables DNS stub listener (resolved.conf.d/00-disable-stub.conf), re-links /etc/resolv.conf
   tailscale-vpn/     # Tailscale apt repo (ubuntu/noble) + install
   upsd/              # NUT: installs nut, copies files/usbhid.conf, blockinfile for upsd.conf (LISTEN * 3493), upsd.users, MODE=netserver;
@@ -76,6 +76,8 @@ declared in exactly **one** `hosts-*.yaml` — duplicate host entries merge sile
 
 Variables, one file per axis — a value that varies by site belongs in the site file, not on a host:
 
+- `inventory/group_vars/home_assistant_controller.yaml` — capability values: `ha_project_path`
+  (`/root/homeassistant`, forced by the docker snap's writable-path rules)
 - `inventory/group_vars/pihole.yaml` — capability defaults (`pihole_project_path`,
   `pihole_dns_listeningmode`, `pihole_dns_upstreams`, `pihole_webui_http_port`) plus the vaulted
   `pihole_webui_password`, shared by all sites
@@ -118,7 +120,6 @@ roles/
 ## Gotchas / known issues
 
 - `site.yaml` first play is an empty `- hosts: all` (no tasks) — it will no-op.
-- `roles/pihole` (main repo) references `ha_project_path` in its first task — copy-paste artifact.
 - `roles/upsd` handler verifies `upsc eaton` but the UPS is defined as `ups0`.
 - `apt-upgrade.yaml` is an orphaned task fragment, not a playbook.
 - `inventory/doc.yaml` is parsed as inventory (it only works because it is valid YAML inventory). A group

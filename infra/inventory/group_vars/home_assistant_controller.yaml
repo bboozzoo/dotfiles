@@ -1,0 +1,5 @@
+# -*- mode: ansible; -*-
+
+# Docker here comes from the snap, which only allows writable paths under the snap's
+# confine rules — hence a project dir outside /home.
+ha_project_path: "/root/homeassistant"
