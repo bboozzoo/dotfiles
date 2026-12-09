@@ -35,3 +35,7 @@ home_assistant_controller:
 
 # Laptops
 laptops:
+
+# UNAS (NAS) — no sshd, so not managed by Ansible: unas.localdomain = 192.168.1.227,
+# HTTP/HTTPS + NFS (2049). Declared here as documentation only, not a host entry.
+nas:

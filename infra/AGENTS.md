@@ -76,7 +76,10 @@ declared in exactly **one** `hosts-*.yaml` — duplicate host entries merge sile
 - `inventory/hosts-dzialka.yaml` — site `dzialka` (b827eb5617a4.local, Pi 3B 1GB):
   `tailscale_vpn_gw`, `apt_support`, `snap_support`, `raspberrypi`
 - `inventory/hosts-laptops.yaml` — `laptops` (carrack.local)
-- `inventory/doc.yaml` — group glossary, one comment per group
+- `inventory/doc.yaml` — group glossary, one comment per group. It also declares groups that exist
+  purely as documentation: `nas` names the UNAS (`unas.localdomain` = 192.168.1.227, HTTP/NFS only,
+  no sshd), so it shows up in `ansible-inventory --graph` without inventing a host Ansible could
+  never connect to
 
 Variables, one file per axis — a value that varies by site belongs in the site file, not on a host:
 
